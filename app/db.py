@@ -1,0 +1,22 @@
+from sqlalchemy import create_engine, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from app.config import settings
+
+class Base(DeclarativeBase): pass
+
+class Ticket(Base):
+    __tablename__ = "tickets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user: Mapped[str] = mapped_column(String(50), index=True)
+    title: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="open")
+
+class Message(Base):
+    __tablename__ = "messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user: Mapped[str] = mapped_column(String(50), index=True)
+    text: Mapped[str] = mapped_column(Text)
+
+engine = create_engine(settings.database_url)
+Session = sessionmaker(engine)
+Base.metadata.create_all(engine)

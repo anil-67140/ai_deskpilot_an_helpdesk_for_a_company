@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    environment: {DATABASE_URL: "postgresql+psycopg://app:app@db:5432/app", REDIS_URL: "redis://redis:6379/0", CHECKPOINT_PATH: /data/checkpoints.db, QDRANT_PATH: /data/qdrant}
+    ports: ["8000:8000"]
+    volumes: ["data:/data"]
+    depends_on: {db: {condition: service_healthy}, redis: {condition: service_started}}
+  db:
+    image: postgres:17
+    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: app}
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U app"], interval: 5s, retries: 10}
+  redis:
+    image: redis:7
+volumes: {data: {}}
