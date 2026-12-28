@@ -23,6 +23,7 @@ def main(limit: int = 2000):
             "sparse": models.Document(text=d["question"], model=SPARSE)})
         for i, d in enumerate(docs)])
     print(f"Indexed {len(docs)} guides")
+    db.close()
 
 if __name__ == "__main__":
     main()
