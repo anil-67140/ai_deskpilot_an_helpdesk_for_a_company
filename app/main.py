@@ -1,12 +1,14 @@
 import hmac, logging, os, time, uuid
 from threading import Lock
 import jwt, litellm
+from pathlib import Path
+from fastapi.responses import FileResponse
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 from app.config import settings
-from app.db import Message, Session
+from app.db import Approval, Message, Session, Ticket
 from app.graph import graph
 from app.guardrails import blocked, redact
 
@@ -62,6 +64,9 @@ def ask_question(body: Question, user: str = Depends(current_user)):
     result = graph.invoke({"user": user, "question": question, "history": history},
                           {"configurable": {"thread_id": thread_id}})
     logging.info("thread=%s route=%s ms=%.0f", thread_id, result.get("route"), (time.perf_counter() - start) * 1000)
+    if "__interrupt__" in result:
+        with Session() as db:
+            db.add(Approval(thread_id=thread_id, user=user)); db.commit()
     return reply(result, thread_id)
 
 @app.post("/approvals/{thread_id}", response_model=Reply)
@@ -72,4 +77,25 @@ def approve(thread_id: str, approved: bool, user: str = Depends(current_user)):
     with approval_lock:
         if not graph.get_state(config).interrupts:
             raise HTTPException(404, "Nothing to approve")
-        return reply(graph.invoke(Command(resume=approved), config), thread_id)
+        result = reply(graph.invoke(Command(resume=approved), config), thread_id)
+        with Session() as db:
+            if row := db.get(Approval, thread_id):
+                row.status = "approved" if approved else "rejected"; db.commit()
+        return result
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
+
+@app.get("/dashboard")
+def dashboard(user: str = Depends(current_user)):
+    """Admins see everything; employees see only their own records."""
+    with Session() as db:
+        def mine(model):
+            query = db.query(model)
+            return query if user == "admin" else query.filter(model.user == user)
+        return {"questions": mine(Message).count(),
+                "tickets": [{"id": t.id, "user": t.user, "title": t.title, "status": t.status}
+                            for t in mine(Ticket).order_by(Ticket.id.desc()).limit(50)],
+                "approvals": [{"thread_id": a.thread_id, "user": a.user, "status": a.status}
+                              for a in mine(Approval).limit(100)]}

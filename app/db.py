@@ -20,3 +20,11 @@ class Message(Base):
 engine = create_engine(settings.database_url)
 Session = sessionmaker(engine)
 Base.metadata.create_all(engine)
+
+class Approval(Base):
+    __tablename__ = "approvals"
+    thread_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user: Mapped[str] = mapped_column(String(50))
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+
+Base.metadata.create_all(engine)

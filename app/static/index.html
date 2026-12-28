@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeskPilot</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5fb;--card:#fff;--text:#171a2b;--mute:#6b7089;--line:#e4e6f0;--accent:#5b5cf0}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1120;--card:#181b2e;--text:#eef0ff;--mute:#9a9fbd;--line:#2a2e47}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 12px}main{max-width:1150px;margin:auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:14px}.stats b{font-size:30px;display:block;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+input,button{font:inherit;border-radius:9px;border:1px solid var(--line);padding:9px 12px;background:var(--card);color:var(--text)}
+button{background:var(--accent);color:#fff;border:0;cursor:pointer}button:disabled{opacity:.5}
+#login{max-width:340px;margin:12vh auto;display:grid;gap:10px}
+#chat{height:340px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.msg{padding:9px 13px;border-radius:12px;background:var(--bg);white-space:pre-wrap;align-self:flex-start;max-width:90%}.me{align-self:flex-end;background:var(--accent);color:#fff}
+.row{display:flex;gap:8px;align-items:center;margin-top:6px}.row span{flex:1;overflow-wrap:anywhere}small{color:var(--mute)}[hidden]{display:none!important}
+</style></head><body>
+<header><h1>🛟 DeskPilot</h1><div id="who" hidden><small id="name"></small> <button id="out">Log out</button></div></header>
+<main>
+<form id="login" class="card"><h2>Sign in</h2><input id="u" placeholder="employee or admin" required><input id="p" type="password" placeholder="Password" required><button>Sign in</button><small id="err"></small></form>
+<div id="app" hidden>
+<div class="stats"><div class="card">Questions<b id="q">0</b></div><div class="card">Open tickets<b id="t">0</b></div><div class="card">Pending approvals<b id="a">0</b></div><div class="card">Last response<b id="ms">–</b></div></div>
+<div class="grid">
+<section class="card"><h2>Assistant</h2><div id="chat" aria-live="polite"></div>
+<form id="ask" class="row"><input id="text" style="flex:1" placeholder="Describe your IT problem" minlength="3" maxlength="1000" required><button id="send">Send</button></form>
+<div class="row"><button type="button" data-q="my VPN is not connecting">VPN issue</button><button type="button" data-q="show my tickets">My tickets</button><button type="button" data-q="reset my password">Reset password</button></div></section>
+<div style="display:grid;gap:14px;align-content:start"><section class="card"><h2>Approvals</h2><div id="approvals"></div></section><section class="card"><h2>Tickets</h2><div id="tickets"></div></section></div>
+</div></div></main>
+<script>
+const $=id=>document.getElementById(id);let token,user;
+async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,...(token&&{Authorization:"Bearer "+token})}});
+ const d=await r.json().catch(()=>({}));if(r.status===401&&token)logout();if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"Request failed ("+r.status+")");return d}
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function say(text,cls=""){const m=el("div",text,"msg "+cls);$("chat").append(m);$("chat").scrollTop=1e9;return m}
+function row(box,text,...buttons){const r=el("div","","row");r.append(el("span",text),...buttons);box.append(r)}
+async function load(){const d=await api("/dashboard");const pending=d.approvals.filter(a=>a.status==="pending");
+ $("q").textContent=d.questions;$("t").textContent=d.tickets.filter(t=>t.status==="open").length;$("a").textContent=pending.length;
+ $("tickets").replaceChildren();$("approvals").replaceChildren();
+ d.tickets.forEach(t=>row($("tickets"),`#${t.id} ${t.title} (${t.user}, ${t.status})`));
+ d.approvals.forEach(a=>row($("approvals"),`Password reset for ${a.user}: ${a.status}`,...(user==="admin"&&a.status==="pending"?[true,false].map(ok=>{const b=el("button",ok?"Approve":"Reject");b.onclick=async()=>{b.disabled=true;try{say((await api(`/approvals/${a.thread_id}?approved=${ok}`,{method:"POST"})).answer)}catch(e){say(e.message)}load()};return b}):[])));
+ for(const id of["tickets","approvals"])if(!$(id).children.length)$(id).append(el("small","Nothing here yet."))}
+function logout(){location.reload()}$("out").onclick=logout;
+$("login").onsubmit=async e=>{e.preventDefault();try{token=(await api("/login",{method:"POST",body:new URLSearchParams({username:$("u").value,password:$("p").value})})).access_token;user=$("u").value;
+ $("login").hidden=true;$("app").hidden=$("who").hidden=false;$("name").textContent=user;await load()}catch(x){$("err").textContent=x.message}};
+$("ask").onsubmit=async e=>{e.preventDefault();const q=$("text").value;$("text").value="";say(q,"me");const wait=say("Thinking…"),start=performance.now();$("send").disabled=true;
+ try{wait.textContent=(await api("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})})).answer;$("ms").textContent=((performance.now()-start)/1000).toFixed(1)+"s";await load()}catch(x){wait.textContent=x.message}$("send").disabled=false};
+document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{if(!$("send").disabled){$("text").value=b.dataset.q;$("ask").requestSubmit()}});
+</script></body></html>
