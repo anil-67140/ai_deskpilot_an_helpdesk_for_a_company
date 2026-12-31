@@ -24,7 +24,7 @@ sequenceDiagram
         Agent->>Agent: Prepare rejection message
     end
     Agent-->>API: Answer
-    API->>DB: Mark approved or rejected
+    API->>DB: Mark approved or rejected, write audit log
     API-->>Admin: Result
 ```
 

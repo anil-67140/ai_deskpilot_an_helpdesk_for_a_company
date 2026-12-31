@@ -14,7 +14,9 @@ This is a demo project: password reset is simulated.
 - **Human approval:** the graph pauses before a password reset and resumes after an admin decides
 - **MCP tools:** ticket and reset actions run through an MCP server
 - **Roles:** JWT login for `employee` and `admin`, with a web dashboard
-- **Guardrails:** basic prompt-injection blocking and secret redaction
+- **Ticket workflow:** admins move tickets from open to in progress to closed
+- **Guardrails:** basic prompt-injection blocking, secret redaction and a limit of 5 failed logins per minute
+- **Audit and usage:** audit log, plus response time, tokens and failures on the admin dashboard
 - **Resilience:** LLM retries, an optional fallback model and keyword routing if the model reply is unusable
 - **Operations:** optional Redis cache and Langfuse tracing, Docker Compose, GitHub Actions
 
@@ -26,6 +28,7 @@ This is a demo project: password reset is simulated.
 | [Agent flow](docs/agent-flow.md) | How a request is routed |
 | [Retrieval pipeline](docs/retrieval-pipeline.md) | Indexing, search and answering |
 | [Approval flow](docs/approval-flow.md) | Admin approval for password reset |
+| [Ticket lifecycle](docs/ticket-lifecycle.md) | Ticket states and who can change them |
 | [Data model](docs/data-model.md) | Database tables |
 | [Deployment](docs/deployment.md) | Docker Compose services |
 
@@ -79,16 +82,27 @@ docker compose up --build
 | POST | `/login` | Public | Get a token (valid for one hour) |
 | POST | `/ask` | Signed in | Ask a question or request an action |
 | POST | `/approvals/{thread_id}?approved=true` | Admin | Approve or reject a reset |
+| POST | `/tickets/{ticket_id}/advance` | Admin | Move a ticket to its next state |
 | GET | `/dashboard` | Signed in | Questions, tickets and approvals |
 
 ## Testing and evaluation
 
 ```bash
 uv run pytest
-uv run python evals.py   # stop the server first; needs an API key
+uv run python evals.py   # stop the server first
 ```
 
-The tests cover login, injection blocking, the approval flow and ticket creation through MCP. The evaluation paraphrases up to 30 indexed questions and reports hit@4: how often the original guide is retrieved.
+The tests cover login and the login limit, injection blocking, the approval flow, ticket creation through MCP, the ticket lifecycle and ticket privacy.
+
+`evals.py` saves its results to `eval_report.json`:
+
+| Check | Cases | Measures | Needs an API key |
+|---|---|---|---|
+| Retrieval, with and without reranking | 30 hand-written questions | hit@4, recall@4, MRR | No |
+| Routing | 20 requests | accuracy | Yes |
+| Grounding | up to 8 answers | LLM judge: is the answer supported? | Yes |
+
+Retrieval relevance is decided by keyword matching.
 
 ## Project structure
 
@@ -104,29 +118,15 @@ app/
   mcp_server.py   helpdesk tools
   static/         web dashboard
 tests/            API tests
-evals.py          retrieval evaluation
+eval/             evaluation questions
+evals.py          retrieval, routing and grounding evaluation
 docs/             diagrams
 ```
 
-## Tickets, security and usage
-
-```mermaid
-stateDiagram-v2
-  [*] --> open
-  open --> in_progress: admin starts
-  in_progress --> closed: admin closes
-  closed --> [*]
-```
-
-Failed logins are limited to 5 per minute. Logins that fail, approval decisions and ticket changes are written to an audit log. The admin dashboard shows response time, tokens and failures.
-
-## Evaluation
-
-`uv run python evals.py` (stop the server first) compares hybrid search with and without reranking (hit@4, recall@4, MRR) on hand-written questions, and checks routing accuracy and answer grounding. Relevance is decided by keyword matching.
-
 ## Limitations
 
-- Two fixed demo users; no user management. The login limit is kept in memory
+- Two fixed demo users and no user management
+- The login limit is kept in memory
 - Guardrails are pattern matching, not full security
 - Docker Compose uses a demo database password
 - Password reset is simulated

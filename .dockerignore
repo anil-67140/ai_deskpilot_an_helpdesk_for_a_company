@@ -3,3 +3,5 @@
 qdrant_data
 *.db
 .git
+
+*.db-*

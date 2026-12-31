@@ -4,3 +4,7 @@ qdrant_data
 __pycache__
 *.db
 eval_report.json
+
+checkpoints.db-shm
+checkpoints.db-wal
+*.db-*

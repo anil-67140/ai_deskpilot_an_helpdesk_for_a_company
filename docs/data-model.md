@@ -1,6 +1,6 @@
 # Data model
 
-Three application tables. They share the `user` name but have no foreign keys. LangGraph checkpoints are stored separately.
+Five application tables. There are no foreign keys; records are linked to a person by name. LangGraph checkpoints are stored separately.
 
 ```mermaid
 erDiagram
@@ -20,10 +20,20 @@ erDiagram
         string user
         string status
     }
+    AUDIT_LOG {
+        int id PK
+        string actor
+        string action
+        float created
+    }
+    USAGE {
+        int id PK
+        float ms
+        int tokens
+        int failures
+    }
 ```
 
+`audit_log` records failed logins, approval decisions and ticket changes. `usage` records the latency, tokens and failures of each question. The admin dashboard summarises the last 200.
+
 [Back to README](../README.md)
-
-## Audit and usage tables
-
-`audit_log` stores actor, action and time. `usage` stores latency, tokens and failures for each request.
