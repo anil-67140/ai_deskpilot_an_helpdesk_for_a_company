@@ -1,0 +1,122 @@
+[
+ {
+  "q": "I can't connect to the VPN from home",
+  "pattern": "vpn"
+ },
+ {
+  "q": "My printer will not print anything",
+  "pattern": "printer"
+ },
+ {
+  "q": "Outlook keeps crashing when I open it",
+  "pattern": "outlook"
+ },
+ {
+  "q": "The wifi drops every few minutes",
+  "pattern": "wi-?fi|wireless"
+ },
+ {
+  "q": "My laptop is extremely slow",
+  "pattern": "slow"
+ },
+ {
+  "q": "I forgot my password",
+  "pattern": "password"
+ },
+ {
+  "q": "The screen stays black after startup",
+  "pattern": "screen|display|monitor"
+ },
+ {
+  "q": "No sound from my speakers",
+  "pattern": "sound|audio"
+ },
+ {
+  "q": "I cannot receive any emails",
+  "pattern": "e-?mail"
+ },
+ {
+  "q": "Bluetooth headphones will not pair",
+  "pattern": "bluetooth"
+ },
+ {
+  "q": "A program freezes and stops responding",
+  "pattern": "freez|not responding"
+ },
+ {
+  "q": "My computer shows a blue screen",
+  "pattern": "blue screen|bsod"
+ },
+ {
+  "q": "The keyboard stopped typing",
+  "pattern": "keyboard"
+ },
+ {
+  "q": "The mouse pointer is not moving",
+  "pattern": "mouse"
+ },
+ {
+  "q": "My webcam is not detected in meetings",
+  "pattern": "webcam|camera"
+ },
+ {
+  "q": "The microphone is not working on calls",
+  "pattern": "microphone|mic\\b"
+ },
+ {
+  "q": "I think my computer has a virus",
+  "pattern": "virus|malware"
+ },
+ {
+  "q": "The battery drains very fast",
+  "pattern": "battery"
+ },
+ {
+  "q": "A Windows update keeps failing",
+  "pattern": "update"
+ },
+ {
+  "q": "The hard drive is almost full",
+  "pattern": "disk space|storage|hard drive"
+ },
+ {
+  "q": "I deleted an important file by mistake",
+  "pattern": "delet|recover"
+ },
+ {
+  "q": "The browser will not load websites",
+  "pattern": "browser"
+ },
+ {
+  "q": "I cannot open the shared network folder",
+  "pattern": "network drive|shared"
+ },
+ {
+  "q": "My USB drive is not recognised",
+  "pattern": "usb"
+ },
+ {
+  "q": "The second monitor is not detected",
+  "pattern": "monitor"
+ },
+ {
+  "q": "The computer will not turn on",
+  "pattern": "turn on|power"
+ },
+ {
+  "q": "The laptop overheats and the fan is loud",
+  "pattern": "overheat|fan"
+ },
+ {
+  "q": "I am unable to install new software",
+  "pattern": "install"
+ },
+ {
+  "q": "The internet is very slow today",
+  "pattern": "internet|network"
+ },
+ {
+  "q": "I get an access denied error on a file",
+  "pattern": "access denied|permission"
+ }
+]

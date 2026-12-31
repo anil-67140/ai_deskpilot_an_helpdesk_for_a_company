@@ -1,3 +1,4 @@
+import time
 from sqlalchemy import create_engine, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from app.config import settings
@@ -28,3 +29,23 @@ class Approval(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")
 
 Base.metadata.create_all(engine)
+
+class Audit(Base):
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor: Mapped[str] = mapped_column(String(50))
+    action: Mapped[str] = mapped_column(String(200))
+    created: Mapped[float] = mapped_column(default=time.time)
+
+class Usage(Base):
+    __tablename__ = "usage"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ms: Mapped[float]
+    tokens: Mapped[int]
+    failures: Mapped[int]
+
+Base.metadata.create_all(engine)
+
+def audit(actor: str, action: str):
+    with Session() as db:
+        db.add(Audit(actor=actor[:50], action=action[:200])); db.commit()

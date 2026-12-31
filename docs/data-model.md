@@ -23,3 +23,7 @@ erDiagram
 ```
 
 [Back to README](../README.md)
+
+## Audit and usage tables
+
+`audit_log` stores actor, action and time. `usage` stores latency, tokens and failures for each request.

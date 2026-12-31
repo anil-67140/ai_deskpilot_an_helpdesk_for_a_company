@@ -24,7 +24,7 @@ button{background:var(--accent);color:#fff;border:0;cursor:pointer}button:disabl
 <section class="card"><h2>Assistant</h2><div id="chat" aria-live="polite"></div>
 <form id="ask" class="row"><input id="text" style="flex:1" placeholder="Describe your IT problem" minlength="3" maxlength="1000" required><button id="send">Send</button></form>
 <div class="row"><button type="button" data-q="my VPN is not connecting">VPN issue</button><button type="button" data-q="show my tickets">My tickets</button><button type="button" data-q="reset my password">Reset password</button></div></section>
-<div style="display:grid;gap:14px;align-content:start"><section class="card"><h2>Approvals</h2><div id="approvals"></div></section><section class="card"><h2>Tickets</h2><div id="tickets"></div></section></div>
+<div style="display:grid;gap:14px;align-content:start"><section class="card"><h2>Approvals</h2><div id="approvals"></div></section><section class="card"><h2>Tickets</h2><div id="tickets"></div></section><section class="card" id="admin" hidden><h2>Usage</h2><div id="usage"></div><h2>Audit log</h2><div id="audit"></div></section></div>
 </div></div></main>
 <script>
 const $=id=>document.getElementById(id);let token,user;
@@ -34,9 +34,11 @@ function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text
 function say(text,cls=""){const m=el("div",text,"msg "+cls);$("chat").append(m);$("chat").scrollTop=1e9;return m}
 function row(box,text,...buttons){const r=el("div","","row");r.append(el("span",text),...buttons);box.append(r)}
 async function load(){const d=await api("/dashboard");const pending=d.approvals.filter(a=>a.status==="pending");
- $("q").textContent=d.questions;$("t").textContent=d.tickets.filter(t=>t.status==="open").length;$("a").textContent=pending.length;
+ $("q").textContent=d.questions;$("t").textContent=d.tickets.filter(t=>t.status!=="closed").length;$("a").textContent=pending.length;
  $("tickets").replaceChildren();$("approvals").replaceChildren();
- d.tickets.forEach(t=>row($("tickets"),`#${t.id} ${t.title} (${t.user}, ${t.status})`));
+ d.tickets.forEach(t=>{const extra=[];if(user==="admin"&&t.status!=="closed"){const b=el("button",t.status==="open"?"Start":"Close");b.onclick=async()=>{b.disabled=true;try{await api(`/tickets/${t.id}/advance`,{method:"POST"})}catch(e){say(e.message)}load()};extra.push(b)}row($("tickets"),`#${t.id} ${t.title} (${t.user}, ${t.status.replace("_"," ")})`,...extra)});
+ $("admin").hidden=!d.usage;$("usage").replaceChildren();$("audit").replaceChildren();
+ if(d.usage){row($("usage"),`${d.usage.requests} recent requests · ${d.usage.avg_ms} ms average · ${d.usage.tokens} tokens · ${d.usage.failures} failures`);d.audit.forEach(a=>row($("audit"),a))}
  d.approvals.forEach(a=>row($("approvals"),`Password reset for ${a.user}: ${a.status}`,...(user==="admin"&&a.status==="pending"?[true,false].map(ok=>{const b=el("button",ok?"Approve":"Reject");b.onclick=async()=>{b.disabled=true;try{say((await api(`/approvals/${a.thread_id}?approved=${ok}`,{method:"POST"})).answer)}catch(e){say(e.message)}load()};return b}):[])));
  for(const id of["tickets","approvals"])if(!$(id).children.length)$(id).append(el("small","Nothing here yet."))}
 function logout(){location.reload()}$("out").onclick=logout;

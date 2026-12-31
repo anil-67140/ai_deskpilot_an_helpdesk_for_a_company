@@ -1,7 +1,10 @@
 """Query rewriting and grounded answers through LiteLLM, with retries and a fallback model."""
 import logging
+from contextvars import ContextVar
 import litellm
 from app.config import settings
+
+stats: ContextVar[dict | None] = ContextVar("stats", default=None)
 
 def ask(system: str, user: str) -> str | None:
     models = [(settings.llm_model, settings.llm_api_key), (settings.fallback_model, settings.fallback_api_key)]
@@ -11,8 +14,12 @@ def ask(system: str, user: str) -> str | None:
         try:
             reply = litellm.completion(model=model, api_key=key, timeout=30, num_retries=2,
                 messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
+            if (s := stats.get()) is not None:
+                s["tokens"] += getattr(reply.usage, "total_tokens", 0) or 0
             return reply.choices[0].message.content
         except Exception as exc:  # providers raise many error types
+            if (s := stats.get()) is not None:
+                s["failures"] += 1
             logging.warning("model %s failed: %s", model, type(exc).__name__)
     return None
 

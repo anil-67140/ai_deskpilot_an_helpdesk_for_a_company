@@ -108,12 +108,28 @@ evals.py          retrieval evaluation
 docs/             diagrams
 ```
 
+## Tickets, security and usage
+
+```mermaid
+stateDiagram-v2
+  [*] --> open
+  open --> in_progress: admin starts
+  in_progress --> closed: admin closes
+  closed --> [*]
+```
+
+Failed logins are limited to 5 per minute. Logins that fail, approval decisions and ticket changes are written to an audit log. The admin dashboard shows response time, tokens and failures.
+
+## Evaluation
+
+`uv run python evals.py` (stop the server first) compares hybrid search with and without reranking (hit@4, recall@4, MRR) on hand-written questions, and checks routing accuracy and answer grounding. Relevance is decided by keyword matching.
+
 ## Limitations
 
-- Two fixed demo users; no user management or login rate limiting
+- Two fixed demo users; no user management. The login limit is kept in memory
 - Guardrails are pattern matching, not full security
 - Docker Compose uses a demo database password
-- Tickets cannot be closed yet
+- Password reset is simulated
 
 ## Data
 
